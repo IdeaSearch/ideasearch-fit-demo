@@ -726,37 +726,40 @@ def tab_npz_fitting():
             if st.session_state.npz_data is not None:
                 x, y, yerr = st.session_state.npz_data
                 
-                if x.shape[1] == 1:
-                    # 1维特征：显示拟合曲线
-                    x_plot = np.linspace(x[:, 0].min(), x[:, 0].max(), 300).reshape(-1, 1)
-                    y_plot = engine.evaluate_expression(state['best_expression'], x_plot)
-                    
-                    render_fitting_comparison(
-                        original_x=x[:, 0],
-                        original_y=y,
-                        fitted_x=x_plot[:, 0],
-                        fitted_y=y_plot,
-                        expression=state['best_expression']
-                    )
-                else:
-                    # 多维特征：显示预测vs实际
-                    y_pred = engine.evaluate_expression(state['best_expression'], x)
-                    
-                    fig = go.Figure()
-                    fig.add_trace(go.Scatter(x=y, y=y_pred, mode='markers', name='拟合结果', 
-                                           marker=dict(size=8, color='red', opacity=0.7)))
-                    # 添加理想线（y=x）
-                    min_val, max_val = min(y.min(), y_pred.min()), max(y.max(), y_pred.max())
-                    fig.add_trace(go.Scatter(x=[min_val, max_val], y=[min_val, max_val], 
-                                           mode='lines', name='理想拟合', line=dict(dash='dash', color='gray')))
-                    fig.update_layout(
-                        title=f"最终拟合结果：预测vs实际 (分数: {state['best_score']:.4f})", 
-                        xaxis_title="实际值", 
-                        yaxis_title="预测值", 
-                        height=500
-                    )
-                    st.plotly_chart(fig, use_container_width=True, key="final_npz_result")
-            
+                try:
+                    if x.shape[1] == 1:
+                        # 1维特征：显示拟合曲线
+                        x_plot = np.linspace(x[:, 0].min(), x[:, 0].max(), 300).reshape(-1, 1)
+                        y_plot = engine.evaluate_expression(state['best_expression'], x_plot)
+
+                        render_fitting_comparison(
+                            original_x=x[:, 0],
+                            original_y=y,
+                            fitted_x=x_plot[:, 0],
+                            fitted_y=y_plot,
+                            expression=state['best_expression']
+                        )
+                    else:
+                        # 多维特征：显示预测vs实际
+                        y_pred = engine.evaluate_expression(state['best_expression'], x)
+
+                        fig = go.Figure()
+                        fig.add_trace(go.Scatter(x=y, y=y_pred, mode='markers', name='拟合结果',
+                                               marker=dict(size=8, color='red', opacity=0.7)))
+                        # 添加理想线（y=x）
+                        min_val, max_val = min(y.min(), y_pred.min()), max(y.max(), y_pred.max())
+                        fig.add_trace(go.Scatter(x=[min_val, max_val], y=[min_val, max_val],
+                                               mode='lines', name='理想拟合', line=dict(dash='dash', color='gray')))
+                        fig.update_layout(
+                            title=f"最终拟合结果：预测vs实际 (分数: {state['best_score']:.4f})",
+                            xaxis_title="实际值",
+                            yaxis_title="预测值",
+                            height=500
+                        )
+                        st.plotly_chart(fig, use_container_width=True, key="final_npz_result")
+                except (KeyError, ValueError, TypeError, SyntaxError) as exc:
+                    st.error(f"无法绘制拟合结果，请检查变量名和数据列。{exc}")
+
             # 进度和结果
             render_progress_section(state)
             render_score_history(state['score_history'], key_suffix="_npz")
