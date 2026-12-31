@@ -548,30 +548,24 @@ class FittingEngine:
         Returns:
             y 值数组
         """
-        try:
-            import numexpr
-            
-            # 准备变量字典
-            if x.ndim == 1:
-                x = x.reshape(-1, 1)
-            
-            local_dict = {}
-            # 添加所有变量
-            for i in range(x.shape[1]):
-                local_dict[f'x{i+1}'] = x[:, i]
-            
-            # 添加常量
-            for const_name, const_value in self.config['constant_map'].items():
-                local_dict[const_name] = const_value
-            
-            # 评估表达式
-            y = numexpr.evaluate(expression, local_dict=local_dict)
-            return y
-        
-        except Exception as e:
-            print(f"评估表达式出错: {e}")
-            return np.zeros_like(x[:, 0] if x.ndim == 2 else x)
-    
+        import numexpr
+
+        x = np.asarray(x)
+        if x.ndim == 1:
+            x = x[:, None]
+        if x.ndim != 2:
+            raise ValueError("Expected a feature vector or matrix")
+        names = self.config.get("fitter_params", {}).get("variable_names")
+        if names is None:
+            names = [f"x{i + 1}" for i in range(x.shape[1])]
+        if len(names) != x.shape[1] or len(set(names)) != len(names):
+            raise ValueError("Each feature needs a distinct variable name")
+
+        variables = {name: x[:, i] for i, name in enumerate(names)}
+        variables.update(self.config["constant_map"])
+        y = numexpr.evaluate(expression, local_dict=variables, global_dict={})
+        return np.broadcast_to(y, (len(x),))
+
     # 移除了 cleanup() 方法和 __del__() 方法
     # 日志文件将永久保存在 logs 目录中，不会自动清理
     # 用户可以手动删除旧的日志文件
